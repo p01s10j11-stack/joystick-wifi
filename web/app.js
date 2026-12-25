@@ -9,7 +9,10 @@ let mx=0,my=0,frame=0;
 const raw=o=>window.demo?window.fakePC(o):ws&&ws.readyState==1&&(o.t!='m'||ws.bufferedAmount<2000)&&ws.send(JSON.stringify(o));
 function flush(){cancelAnimationFrame(frame);frame=0;const x=Math.trunc(mx),y=Math.trunc(my);mx-=x;my-=y;if(x||y)raw({t:'m',x,y})}
 const send=o=>{if(o.t=='m'){const f=store.sens||1;mx+=o.x*f;my+=o.y*f;if(!frame)frame=requestAnimationFrame(flush)}else{flush();raw(o)}};
-const key=(k,d)=>{const p=k.length>1?k.split('+'):[k];(d?p:[...p].reverse()).forEach(x=>send({t:'k',k:x,d}))};
+const pressed={};
+const key=(k,d)=>{const p=k.length>1?k.split('+'):[k];(d?p:[...p].reverse()).forEach(x=>{const n=pressed[x]||0;if(!d&&!n)return;pressed[x]=n+(d?1:-1);if(d?!n:n==1)send({t:'k',k:x,d})})};
+const releaseAll=()=>{$$('.c').forEach(e=>{e.release?.();e.classList.remove('on','holding')})};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseAll()});addEventListener('blur',()=>releaseAll());
 const tap=k=>{key(k,true);setTimeout(()=>key(k,false),30)};
 const close=()=>$$('.sheet').forEach(e=>e.classList.remove('open'));
 const open=id=>{close();$('#'+id).classList.add('open');if(id=='menu')menu()};
@@ -26,7 +29,7 @@ function connect(){window.demo=false;
   if(d.t=='auth'){if(d.ok){close();$('#status').textContent=d.name}else{delete localStorage.pin;history.replaceState(0,'','/');ws.onclose=null;ws.close();alert('PIN incorreto. Toque no computador para tentar de novo.')}}
   if(d.t=='pong')$('#status').textContent=$('#status').textContent.split(' | ')[0]+' | '+Math.round(performance.now()-d.at)+' ms'};
  const send0=ws.send.bind(ws);ws.send=m=>{const d=JSON.parse(m);if(d.t=='auth')localStorage.pin=d.pin;send0(m)};
- ws.onclose=()=>{$('#status').textContent='reconectando…';retry=setTimeout(connect,1500)}
+ ws.onclose=()=>{releaseAll();for(const k in pressed)delete pressed[k];$('#status').textContent='reconectando…';retry=setTimeout(connect,1500)}
 }
 setInterval(()=>!document.hidden&&send({t:'ping',at:performance.now()}),2000);
 async function scan(){

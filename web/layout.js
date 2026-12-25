@@ -19,10 +19,11 @@ fit=save=>{
  // mira: o maior retângulo livre do lado direito
  all.filter(o=>o.c.type=='track').forEach(t=>{
   const box=it.map(o=>[o.x-o.w/2-GAP,o.y-o.h/2-GAP,o.x+o.w/2+GAP,o.y+o.h/2+GAP]),min=W*.38;
-  const xs=[min,W-GAP,...box.flatMap(b=>[b[0],b[2]])].filter(v=>v>=min&&v<=W),ys=[GAP,H-GAP,...box.flatMap(b=>[b[1],b[3]])].filter(v=>v>=0&&v<=H);
+  const xs=[...new Set([min,W-GAP,...box.flatMap(b=>[b[0],b[2]])].filter(v=>v>=min&&v<=W).map(Math.round))];
   let best,score=0;
-  for(const l of xs)for(const r of xs)if(r-l>90)for(const u of ys)for(const d of ys){
-   const s=(r-l)*(d-u)*(d-u>90?1:0);if(s>score&&!box.some(b=>b[0]<r-.5&&b[2]>l+.5&&b[1]<d-.5&&b[3]>u+.5)){score=s;best=[l,u,r,d]}}
+  for(const l of xs)for(const r of xs){if(r-l<=90)continue;let u=GAP;
+   const col=box.filter(b=>b[0]<r-1&&b[2]>l+1).sort((a,b)=>a[1]-b[1]);col.push([0,H-GAP,0,H]);
+   for(const b of col){const d=Math.min(b[1],H-GAP),s=(r-l)*(d-u);if(d-u>90&&s>score){score=s;best=[l,u,r,d]}u=Math.max(u,b[3])}}
   if(!best)return;const[l,u,r,d]=best;Object.assign(t.e.style,{left:(l+r)/2/W*100+'%',top:(u+d)/2/H*100+'%',width:r-l+'px',height:d-u+'px'});
  });
 };

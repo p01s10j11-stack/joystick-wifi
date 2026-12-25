@@ -4,6 +4,7 @@ import asyncio, ctypes, datetime, json, os, random, socket, ssl, subprocess, sys
 import psutil
 import server_media as sm
 import update as up
+import immersion
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from aiohttp import web
@@ -102,6 +103,7 @@ async def ws_handler(req):
     ws = web.WebSocketResponse(heartbeat=10, max_msg_size=16384)
     await ws.prepare(req)
     held, ok, ip = {}, False, req.remote
+    rumble = None
     try:
         async for msg in ws:
             d = json.loads(msg.data)
@@ -112,9 +114,14 @@ async def ws_handler(req):
                 if not ok:
                     fails[ip] = fails.get(ip, 0) + 1
                     await asyncio.sleep(1)
+                if ok: fails.pop(ip, None)
                 await ws.send_json({"t": "auth", "ok": ok, "name": NAME})
                 continue
-            if t == "k": press(d["k"], d["d"], held)
+            if t == "rumble":
+                if rumble: rumble.set()
+                rumble = immersion.start(ws, d.get("s", 5)) if d.get("on") else None
+            elif t == "abs": immersion.absolute(ms, d["x"], d["y"])
+            elif t == "k": press(d["k"], d["d"], held)
             elif t == "m": move(int(d["x"]), int(d["y"]))
             elif t == "s": ms.scroll(0, d["y"])
             elif t == "text": kb.type(d["v"][:2000])
@@ -130,6 +137,7 @@ async def ws_handler(req):
             elif t == "win": await ws.send_json(sm.window())
             elif t == "ping": await ws.send_json({"t": "pong", "at": d["at"]})
     finally:  # solta tudo se a conexão cair
+        if rumble: rumble.set()
         for obj, k in held.values():
             obj.release(k)
     return ws

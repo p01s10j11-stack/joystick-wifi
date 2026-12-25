@@ -1,0 +1,14 @@
+#studio{inset:0;z-index:6;padding:0 max(12px,env(safe-area-inset-right)) 16px max(12px,env(safe-area-inset-left))}
+#studio .head{position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:1}
+#studio .head input{flex:1;min-width:0}#studio .row>button{flex:none}
+#studio .res{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;align-items:start}
+#studio .tabs svg{vertical-align:middle;margin-right:6px}
+.tile{white-space:normal;text-align:left;border-radius:18px;padding:8px}.tile b,.tile small{display:block}.tile small{opacity:.7}
+.tile.cur_{border-color:var(--hot);border-width:3px}
+.pv{background:var(--bg);color:var(--ink);border-radius:12px;margin-bottom:6px}
+.pv svg{display:block;width:100%;height:110px;stroke-width:1.6}
+.pv .b{fill:color-mix(in srgb,var(--hot) 16%,var(--bg));stroke:var(--hot)}.pv .h{fill:var(--hot);stroke:none}
+.pv .z{fill:color-mix(in srgb,var(--hot) 10%,transparent);stroke:none}
+.pv text{fill:var(--ink);stroke:none;font-size:8px;text-anchor:middle}
+.c.alt,.c.swipe,.c.hold{align-content:center}.c.swipe{border-radius:30%}
+#glow{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;box-shadow:inset 0 0 60px 14px var(--hot)}
