@@ -1,0 +1,5 @@
+pin.txt
+cert.pem
+key.pem
+backup/
+__pycache__/

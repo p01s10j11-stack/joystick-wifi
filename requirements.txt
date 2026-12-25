@@ -1,0 +1,5 @@
+aiohttp
+pynput
+cryptography
+qrcode
+psutil

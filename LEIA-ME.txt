@@ -1,0 +1,25 @@
+﻿Joystick WiFi
+
+Como usar (Python instalado no PC)
+1. Extraia o zip inteiro.
+2. Windows: abra iniciar.bat. Outros: pip install -r requirements.txt e python server.py
+3. No celular, no mesmo WiFi, leia o QR code.
+4. Aceite o aviso de certificado apenas se o endereço for o mesmo mostrado no PC.
+
+Pastas
+server.py        programa do PC
+web/index.html   telas
+web/style.css    aparência
+web/app.js       controles e conexão
+web/editor.js    editor visual e modelos
+web/pages.js     páginas e tema
+web/keyboard.js  teclado
+web/extras.js    touchpad, voz e pacotes
+web/panel.js     painel do PC
+web/fontes/      fonte Outfit (licença incluída)
+
+Os arquivos pin.txt, cert.pem e key.pem são criados no primeiro uso. Não compartilhe.
+
+Extras (Windows)
+Microfone: instale o VB-Cable e escolha "CABLE Output" como microfone no programa.
+Câmera: instale o OBS Studio (traz a câmera virtual) e escolha "OBS Virtual Camera".
