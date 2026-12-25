@@ -1,5 +1,40 @@
-"""Imersão: ouve o som do PC (loopback) e manda pulsos de vibração. Também o toque direto na tela."""
+"""Imersão: ouve o som do PC, reconhece explosão, batida, tiro e motor, e avisa o celular."""
 import asyncio, ctypes, sys, threading, time
+
+RATE, N = 48000, 1024  # blocos de ~21 ms
+
+class Detector:
+    def __init__(self, sens=5):
+        self.floor = .006 * (11 - max(1, min(10, int(sens))))
+        self.avg = self.floor / 2
+        self.last = self.motor = -9.0
+        self.tail = None  # impacto grave aguardando confirmar se é explosão
+
+    def feed(self, x, now):
+        import numpy as np
+        vol = float(np.sqrt(np.mean(x * x)))
+        p = np.abs(np.fft.rfft(x * np.hanning(len(x)))) ** 2
+        total = float(p[1:].sum()) + 1e-12
+        low, high = float(p[1:6].sum()) / total, float(p[43:].sum()) / total  # <260 Hz e >2 kHz
+        out = None
+        if self.tail:
+            start, peak, loud = self.tail
+            loud += vol > peak * .35 and low > .35
+            self.tail = (start, peak, loud)
+            if now - start >= .2:  # som grave que continua forte = explosão
+                self.tail = None
+                if loud >= 6: out = ("explosao", min(1, peak * 3))
+        if not out and vol > max(self.floor, self.avg * 2) and now - self.last > .12:
+            self.last = now
+            if high > .45: out = ("tiro", min(1, vol * 4))
+            else:
+                out = ("batida", min(1, vol * 3))
+                if low > .5: self.tail = (now, vol, 0)
+        elif not out and low > .6 and vol > self.floor and now - self.motor > .25 and now - self.last > .4:
+            self.motor = now
+            out = ("motor", min(1, vol * 4))
+        self.avg += (vol - self.avg) * .08
+        return out
 
 def start(ws, sens):
     stop, loop = threading.Event(), asyncio.get_running_loop()
@@ -8,23 +43,13 @@ def start(ws, sens):
     def run():
         try:
             if sys.platform == "win32": ctypes.windll.ole32.CoInitialize(None)
-            import numpy as np, soundcard as sc
+            import soundcard as sc
             mic = sc.get_microphone(str(sc.default_speaker().name), include_loopback=True)
-            k = 11 - max(1, min(10, int(sens)))  # sensível = limite menor
-            bass_avg = vol_avg = last = 0.0
-            with mic.recorder(samplerate=48000, channels=1, blocksize=1024) as rec:
+            det = Detector(sens)
+            with mic.recorder(samplerate=RATE, channels=1, blocksize=N) as rec:
                 while not stop.is_set() and not ws.closed:
-                    x = rec.record(numframes=1024)[:, 0]
-                    bass = float(np.linalg.norm(np.abs(np.fft.rfft(x))[1:5]) / 512)  # ~47 a 190 Hz
-                    vol = float(np.sqrt(np.mean(x * x)))
-                    now = time.monotonic()
-                    if now - last > .11:
-                        if bass > max(.012 * k, bass_avg * 1.6):
-                            send(kind="grave", p=min(1, bass * 4)); last = now
-                        elif vol > max(.025 * k, vol_avg * 1.8):
-                            send(kind="alto", p=min(1, vol * 3)); last = now
-                    bass_avg += (bass - bass_avg) * .05
-                    vol_avg += (vol - vol_avg) * .05
+                    hit = det.feed(rec.record(numframes=N)[:, 0], time.monotonic())
+                    if hit: send(kind=hit[0], p=hit[1])
         except Exception as e:
             send(error=str(e))
     threading.Thread(target=run, daemon=True).start()

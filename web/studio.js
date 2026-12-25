@@ -4,7 +4,7 @@ Object.assign(ICON,{brake:'M12 5a7 7 0 100 14 7 7 0 000-14zM12 9v4M12 16h.1M4 6a
 NAMED.unshift([/freio de m|^mão/i,'handbrake'],[/freio/i,'brake'],[/aceler/i,'gas'],[/buzina/i,'horn'],[/nitro|correr/i,'nitro'],[/farol|faróis/i,'light']);
 const short=k=>({space:'Espaço',mouse_left:'M1',mouse_right:'M2',escape:'Esc',esc:'Esc'})[k]||k.toUpperCase();
 const ALT=(l,k,k2,x,y,s=80)=>({type:'alt',l,k,k2,x,y,s}),SWIPE=(l,keys,x,y,s=90)=>({type:'swipe',l,keys:keys.split(' '),x,y,s}),HOLD=(l,keys,x,y,s=80)=>({type:'hold',l,keys:keys.split(' '),x,y,s});
-const face=(c,e,i=0)=>{const main=c.type=='alt'?short(i?c.k2:c.k):c.type=='swipe'?'‹ '+short(c.keys[i])+' ›':short(c.keys[0])+' ⋯';
+const face=(c,e,i=0)=>{const main=c.type=='alt'?short(i?c.k2:c.k):c.type=='swipe'?'‹ '+short(c.keys[i])+' ›':(c.names?.[0]||short(c.keys[0]))+' ⋯';
  e.textContent='';e.append(el('b',main),el('small',c.type=='alt'?c.l+' ⇄ '+short(i?c.k:c.k2):c.l))};
 
 const bindS=bind;bind=(e,c)=>{
@@ -15,7 +15,7 @@ const bindS=bind;bind=(e,c)=>{
   id=ev.pointerId;x=ev.clientX;y=ev.clientY;used=false;pickd=null;e.classList.add('on');navigator.vibrate?.(8);
   if(c.type=='alt')key(held=i?c.k2:c.k,true);
   if(c.type=='hold')wait=setTimeout(()=>{ring=makeDiv('ring');const m=130,cx=clamp(x,m,innerWidth-m),cy=clamp(y,m,innerHeight-m);
-   c.keys.forEach((k,n)=>{const a=n/c.keys.length*2*Math.PI-Math.PI/2,s=makeDiv('slot',short(k));s.style.left=cx+Math.cos(a)*90+'px';s.style.top=cy+Math.sin(a)*90+'px';ring.append(s)});document.body.append(ring);navigator.vibrate?.(25)},250)};
+   c.keys.forEach((k,n)=>{const a=n/c.keys.length*2*Math.PI-Math.PI/2,s=makeDiv('slot',c.names?.[n]||short(k));s.style.left=cx+Math.cos(a)*90+'px';s.style.top=cy+Math.sin(a)*90+'px';ring.append(s)});document.body.append(ring);navigator.vibrate?.(25)},250)};
  e.onpointermove=ev=>{if(ev.pointerId!=id)return;const dx=ev.clientX-x,dy=ev.clientY-y;
   if(c.type=='swipe'&&Math.abs(dx)>34){const n=c.keys.length;i=(i+Math.sign(dx)+n)%n;x=ev.clientX;used=true;face(c,e,i);tap(c.keys[i]);navigator.vibrate?.(10)}
   if(ring){const n=c.keys.length;pickd=Math.hypot(dx,dy)>30?(Math.round((Math.atan2(dy,dx)+Math.PI/2)/(2*Math.PI)*n)+n)%n:null;[...ring.children].forEach((s,j)=>s.classList.toggle('on',j===pickd))}};
@@ -31,7 +31,7 @@ const renderS=render;render=()=>{renderS();layout().forEach((c,n)=>{const e=$('#
 const inspS=inspector;inspector=()=>{inspS();if(!editing||!sel)return;const c=sel,names={'':'Ícone automático'};Object.keys(ICON).forEach(n=>names[n]=n);
  if(c.type=='btn')panel.prepend(pick(names,c.ic||'',v=>c.ic=v));
  if(c.type=='alt')panel.prepend(pick(KEYS,c.k,v=>c.k=v),pick(KEYS,c.k2,v=>c.k2=v));
- if(c.keys){const t=document.createElement('input');t.value=c.keys.join(' ');t.ariaLabel='Teclas separadas por espaço';t.onchange=()=>{const k=t.value.toLowerCase().split(/\s+/).filter(Boolean).slice(0,9);if(k.length){snap();c.keys=k;save();render()}};panel.prepend(t)}
+ if(c.keys){const t=document.createElement('input');t.value=c.keys.join(' ');t.ariaLabel='Teclas separadas por espaço';t.onchange=()=>{const k=t.value.toLowerCase().split(/\s+/).filter(Boolean).slice(0,9);if(k.length){snap();c.keys=k;delete c.names;save();render()}};panel.prepend(t)}
  panel.prepend(el('button','Trazer p/ frente',()=>{snap();const l=layout();l.push(...l.splice(l.indexOf(c),1));save();render()}))};
 const fitS=fit;fit=s=>{if(!store.overlap)fitS(s)};
 
@@ -51,35 +51,88 @@ let sect='jogos',query='';
 const TYPES=[['Botão','Aperta enquanto segura.',B('A','space',50,50,150)],['Turbo','Repete sozinho enquanto segura.',{...B('Turbo','mouse_left',50,50,150),mode:'turbo'}],['Trava','Um toque prende, outro solta.',{...B('Agachar','shift',50,50,150),mode:'lock'}],['Alternar','Cada toque troca entre duas teclas, como X e B.',ALT('Trocar','x','b',50,50,150)],['Deslizar','Arraste o dedo para passar entre números ou teclas.',SWIPE('Itens','1 2 3 4 5',50,50,150)],['Segurar e escolher','Toque usa a primeira; segurando, abre as opções.',HOLD('Mais','e q f r',50,50,150)],['Toque / segurar','Uma tecla no toque, outra ao segurar.',{type:'dual',l:'Ação',k:'e',k2:'f',x:50,y:50,s:150}],['Analógico','Movimento WASD.',S('wasd',50,50,190)],['Freio','Pedal de freio dedicado.',B('Freio','s',50,50,150)],['Freio de mão','Para derrapar.',B('Freio de mão','space',50,50,150)],['Pedal','Deslize: acelera ou freia.',AXIS('Pedal','v','s','w',50,50,190)]];
 const tile=(name,info,pv,fn)=>{const b=el('button','',fn);b.className='tile';b.append(pv,el('b',name),el('small',info));return b};
 const done=()=>{sel=null;save();studio.classList.remove('open');go(0);render()};
+let game=null;
+const Bt=(l,k,x,y,z=110,m)=>P(l,k,x,y,z,m),walk=()=>({type:'stick',m:'wasd',x:16,y:66,s:240}),cam=(a,b)=>ZONE(a,b,'Arraste para olhar');
+const LV_EASY={'Minecraft':()=>[walk(),cam('mouse_right','mouse_left'),Bt('Pular','space',89,76,150),Bt('Quebrar','mouse_left',89,38,130)],
+ 'Roblox':()=>[walk(),cam('mouse_left','e'),Bt('Pular','space',89,70,170)],
+ 'Tiro (FPS)':()=>[walk(),cam('mouse_left','mouse_left'),Bt('Atirar','mouse_left',89,50,150),Bt('Pular','space',84,84,100)],
+ 'GTA V':()=>[walk(),cam('mouse_left','mouse_left'),Bt('Atirar','mouse_left',89,48,140),Bt('Veículo','f',85,82,110)],
+ 'GTA San Andreas':()=>[walk(),cam('mouse_left','mouse_left'),Bt('Atacar','mouse_left',89,48,140),Bt('Veículo','f',85,82,110)],
+ 'Corrida':()=>[AXIS('Volante','h','a','d',21,66,300),Bt('Acelerar','w',89,56,170),Bt('Freio','s',70,76,130)],
+ 'Caminhão':()=>[AXIS('Volante','h','a','d',21,66,300),Bt('Acelerar','w',89,56,170),Bt('Freio','s',70,76,130),Bt('Buzina','h',72,34,80)],
+ 'Retrô':()=>[{type:'stick',m:'arrows',dpad:1,x:20,y:60,s:260},Bt('A','z',88,56,150),Bt('B','x',72,78,130)]};
+const LV_EXTRA={'Minecraft':'1:1 2:2 3:3 4:4 5:5 6:6 Inventário:e Soltar:q Chat:t',
+ 'Roblox':'1:1 2:2 3:3 4:4 Usar:e Recarga:r Correr:shift Chat:/',
+ 'GTA V':'Recarga:r Agir:e Armas:tab Furtivo:ctrl Celular:up Mapa:p Câmera:v',
+ 'GTA San Andreas':'Arma+:e Arma-:q Buzina:h Agachar:c Câmera:v Sim:y Não:n',
+ 'Caminhão':'Motor:e Faróis:l Alerta:f Limpador:p Cruzeiro:c Reboque:t Mapa:m',
+ 'Retrô':'X:a Y:s L:q R:w Select:backspace'};
+let hard=n=>n=='Tiro (FPS)'?GAMES['Completo'][1]():n=='Corrida'?GAMES['Corrida completa'][1]():
+ [...GAMES[n][1](),...LV_EXTRA[n].split(' ').map((t,i)=>{const[l,k]=t.split(':');return P(l,k,30+(i%5)*10,10+Math.floor(i/5)*17,56)})];
+const variants=n=>[['Fácil','Poucos botões, bem grandes',n+' (Fácil)',LV_EASY[n]],['Normal','O essencial do jogo',n,GAMES[n][1]],['Difícil','Todos os comandos à mão',n+' (Difícil)',()=>hard(n)],
+ ...(n=='Minecraft'?[['Bed Wars','Ataque, ponte e itens rápidos','Bed Wars',GAMES['Bed Wars'][1]]]:[])];
+Object.keys(LV_EASY).forEach(n=>{AUTO[n+' (Fácil)']=AUTO[n+' (Difícil)']=AUTO[n]});
+const HIDE=['Bed Wars','Completo','Corrida completa'];
+const playLevel=(n,make)=>{releaseAll();store.p[n]??=make();store.cur=n;done()};
+function games(g,hit){
+ if(game){const back=el('button','‹ '+game+': escolha o nível',()=>{game=null;list_()});back.className='bigbtn full';g.append(back);
+  variants(game).forEach(([v,info,n,make])=>{const l=store.p[n]||make();g.append(tile(v,info+'. '+l.length+' controles',preview(l,skinOf(n)),()=>playLevel(n,make)))});return}
+ const mine=Object.keys(store.p).filter(n=>!GAMES[n]&&!/ \((Fácil|Difícil)\)$/.test(n));
+ [...Object.keys(GAMES).filter(n=>!HIDE.includes(n)),...mine].forEach(n=>{const info=GAMES[n]?.[0]||'Feito por você';if(!hit(n,info))return;
+  const on=store.cur==n||store.cur.startsWith(n+' (')||(n=='Minecraft'&&store.cur=='Bed Wars');
+  const t=tile(n,LV_EASY[n]?'Toque para escolher o nível':info,preview(store.p[n]||GAMES[n][1](),skinOf(n)),()=>{if(LV_EASY[n]){game=n;list_();studio.scrollTop=0}else playLevel(n,GAMES[n]?.[1])});
+  if(on)t.classList.add('cur_');g.append(t)})}
+function fxBox(g,title){const c=makeDiv('card full');c.append(el('h3',title));g.append(c);return c}
+const toggle=(c,t,on,fn)=>{const b=el('button','',()=>{fn();save();list_()});b.className='sw';b.setAttribute('aria-pressed',!!on);b.append(el('span',t),el('b',on?'Ligado':'Desligado'));c.append(b)};
+function immersion(g){
+ const a=fxBox(g,'Vibração pelo som do jogo');toggle(a,'Ouvir o PC',store.rum,()=>{store.rum=!store.rum;arm()});
+ [['rsens','Sensibilidade ao som',5],['rpow','Força da vibração',6]].forEach(([k,t,d])=>{const r=document.createElement('input'),lb=el('small',t+': '+(store[k]||d));r.type='range';r.min=1;r.max=10;r.value=store[k]||d;r.oninput=()=>{store[k]=+r.value;lb.textContent=t+': '+r.value};r.onchange=()=>{save();arm()};a.append(lb,r)});
+ const e=fxBox(g,'Efeitos');[['fxV','Vibrar',true],['fxG','Brilho na borda',true],['fxS','Tremer a tela',true],['fxA','Grave no alto-falante do celular',false]].forEach(([k,t,d])=>toggle(e,t,store[k]??d,()=>store[k]=!(store[k]??d)));
+ if(!navigator.vibrate)e.append(el('p','Este navegador não vibra (comum no iPhone). Use o grave no alto-falante.'));
+ const t=el('button','▶ Testar no controle',testBar);t.className='bigbtn on full';g.append(t)}
+function settings(g){const c=fxBox(g,'Tela do controle');toggle(c,'Controles um sobre o outro',store.overlap,()=>{store.overlap=!store.overlap;render()});
+ const BG={'':'Desligado',mira:'Mira (lado direito)',tela:'Toque direto no PC'},b=el('button','Fundo como touch: '+BG[store.bg||''],()=>{store.bg={'':'mira',mira:'tela',tela:''}[store.bg||''];save();list_()});b.className='bigbtn';c.append(b)}
 function list_(){const g=studio.querySelector('.res');g.textContent='';const hit=(...t)=>t.join(' ').toLowerCase().includes(query);
- if(sect=='jogos'){const all={...GAMES};Object.keys(store.p).forEach(n=>all[n]??=['Feito por você']);
-  Object.entries(all).forEach(([n,[info,make]])=>{if(!hit(n,info))return;const t=tile(n,n==store.cur?'Em uso':info,preview(store.p[n]||make(),skinOf(n)),()=>{releaseAll();store.p[n]??=make();store.cur=n;done()});if(n==store.cur)t.classList.add('cur_');g.append(t)})}
+ if(sect=='jogos')games(g,hit);
  if(sect=='tipos')TYPES.forEach(([n,info,c])=>{if(hit(n,info))g.append(tile(n,info,preview([c],skinOf(store.cur)),()=>{snap();layout().push({...JSON.parse(JSON.stringify(c)),s:c.type=='stick'||c.type=='axis'?190:80});save();done();if(!editing)$('#edit').click()}))});
  if(sect=='temas')Object.entries(SKINS).forEach(([id,n])=>{if(hit(n))g.append(tile(n,skinOf(store.cur)==id?'Em uso':'Só muda as cores',preview(layout(),id),()=>{store.skin[store.cur]=id;save();dress();list_()}))});
- if(sect=='imersao'){const row=(t,f)=>{const b=el('button',t,f);b.className='bigbtn';g.append(b);return b};
-  row('Vibrar com o som do PC: '+(store.rum?'ligado':'desligado'),()=>{store.rum=!store.rum;save();arm();list_()});
-  [['rsens','Sensibilidade ao som',1,10,5],['rpow','Força da vibração',1,10,6]].forEach(([k,t,a,b,def])=>{const r=document.createElement('input');r.type='range';r.min=a;r.max=b;r.value=store[k]||def;r.onchange=()=>{store[k]=+r.value;save();arm()};g.append(el('small',t),r)});
-  row('Testar grave',()=>feel('grave',1));row('Testar som alto',()=>feel('alto',1));
-  if(!navigator.vibrate)g.append(el('p','Este navegador não vibra (comum no iPhone). O brilho na borda continua funcionando.'));
-  row('Controles um sobre o outro: '+(store.overlap?'permitido':'não'),()=>{store.overlap=!store.overlap;save();render();list_()});
-  const BG={'':'desligado',mira:'mira (lado direito)',tela:'toque direto na tela do PC'};
-  row('Fundo como touch: '+BG[store.bg||''],()=>{store.bg={'':'mira',mira:'tela',tela:''}[store.bg||''];save();list_()})}
+ if(sect=='imersao')immersion(g);
+ if(sect=='ajustes')settings(g);
  if(!g.children.length)g.append(el('p','Nada encontrado. Tente outro nome.'))}
 function openStudio(){close();studio.textContent='';const head=makeDiv('head'),q=document.createElement('input'),tabs_=makeDiv('tabs'),x=el('button','✕',close);
- q.type='search';q.placeholder='Buscar jogo, controle ou tema';q.value=query='';q.oninput=()=>{query=q.value.toLowerCase();if(sect=='imersao'){sect='jogos';mark()}list_()};
+ q.type='search';q.placeholder='Buscar jogo, controle ou tema';q.value=query='';q.oninput=()=>{query=q.value.toLowerCase();game=null;if(sect=='imersao'||sect=='ajustes'){sect='jogos';mark()}list_()};
  const mark=()=>[...tabs_.children].forEach(b=>b.setAttribute('aria-selected',b.dataset.s==sect));
- [['jogos','game','Jogos'],['tipos','more','Controles'],['temas','theme','Temas'],['imersao','shake','Imersão']].forEach(([s,i,t])=>{const b=el('button','',()=>{sect=s;mark();list_()});b.innerHTML=svg(i)+t;b.dataset.s=s;tabs_.append(b)});
+ [['jogos','game','Jogos'],['tipos','more','Controles'],['temas','theme','Temas'],['imersao','shake','Imersão'],['ajustes','hand','Ajustes']].forEach(([s,i,t])=>{const b=el('button','',()=>{sect=s;game=null;mark();list_()});b.innerHTML=svg(i)+t;b.dataset.s=s;tabs_.append(b)});
  const top=makeDiv('row');top.append(q,x);head.append(top,tabs_);studio.append(head,makeDiv('res'));mark();list_();studio.classList.add('open')}
 open_.textContent='Jogos, controles e temas';open_.onclick=openStudio;$('#title').onclick=()=>{if(document.body.dataset.page=='0')openStudio()};chips.hidden=false;
 
-// imersão
-let lastBuzz=0;
-function feel(kind,p){const f=(store.rpow||6)/6,now=Date.now();if(now-lastBuzz<90)return;lastBuzz=now;
- navigator.vibrate?.(kind=='grave'?Math.round((40+80*p)*f):[Math.round(18*f),25,Math.round(18*f)]);
- $('#glow').animate([{opacity:Math.min(1,.3+p*f*.7)},{opacity:0}],kind=='grave'?260:140)}
+// imersão: cada evento tem vibração, cor, tremor e grave próprios
+const FX={explosao:{n:'Explosão',pr:4,v:[220,30,140,40,90,60,50],c:'#ff6a00',ms:700,sh:14,hz:45},
+ batida:{n:'Batida',pr:3,v:[110,30,45],c:'#ff2d3d',ms:300,sh:8,hz:70},
+ tiro:{n:'Tiro',pr:2,v:[28],c:'#ffd400',ms:100,sh:3,hz:130},
+ motor:{n:'Motor',pr:1,v:[18,40,18],c:'#3d8bff',ms:220,sh:1,hz:55}};
+let busy=0,level=0,ac2;
+function feel(kind,p=1){const fx=FX[kind],now=performance.now();if(!fx||(now<busy&&fx.pr<=level))return;busy=now+fx.ms*.7;level=fx.pr;
+ const f=(store.rpow||6)/6,k=(.5+p/2)*f;
+ if(store.fxV??true)navigator.vibrate?.(fx.v.map((t,i)=>i%2?t:Math.max(10,Math.round(t*k))));
+ if(store.fxG??true){glow.style.color=fx.c;glow.animate([{opacity:Math.min(1,.4+p*f*.6)},{opacity:0}],fx.ms)}
+ if(store.fxS??true){const d=fx.sh*k;$('#pad').animate([0,1,-.8,.6,-.4,0].map(m=>({translate:`${m*d}px ${-m*d*.6}px`})),Math.min(fx.ms,450))}
+ if(store.fxA){ac2??=new AudioContext();ac2.resume();const o=ac2.createOscillator(),g=ac2.createGain(),t=ac2.currentTime,len=fx.ms/1000;o.frequency.setValueAtTime(fx.hz*2,t);o.frequency.exponentialRampToValueAtTime(fx.hz,t+len);g.gain.setValueAtTime(Math.min(.8,.5*k),t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac2.destination);o.start(t);o.stop(t+len)}
+ const h=$('#heard');if(h)h.textContent='Último: '+fx.n}
 const glow=makeDiv('');glow.id='glow';document.body.append(glow);
+let demo=0;
+function testBar(){close();go(0);$('#testbar')?.remove();const bar=makeDiv('');bar.id='testbar';
+ const add=(t,fn)=>{const b=el('button',t);b.onpointerdown=ev=>{ev.stopPropagation();fn(b)};bar.append(b);return b};
+ Object.entries(FX).forEach(([k,fx])=>add(fx.n,()=>{busy=0;feel(k)}));
+ const stop=()=>{clearInterval(demo);demo=0};
+ add('Jogo simulado',b=>{if(demo){stop();b.classList.remove('on');return}b.classList.add('on');demo=setInterval(()=>{const r=Math.random();if(!document.hidden)feel(r<.1?'explosao':r<.25?'batida':r<.6?'tiro':'motor')},450)});
+ add('✕',()=>{stop();bar.remove()});const h=el('small','Jogue enquanto testa');h.id='heard';bar.append(h);document.body.append(bar)}
 const arm=()=>send({t:'rumble',on:!!store.rum&&!document.hidden,s:store.rsens||5});
-const msgS=window.onmsg;window.onmsg=d=>{if(d.t=='rumble'){if(d.error){const t=makeDiv('toast','Imersão indisponível: '+d.error);document.body.append(t);setTimeout(()=>t.remove(),5000)}else feel(d.kind,d.p);return}if(d.t=='auth'&&d.ok)arm();msgS?.(d)};
+const msgS=window.onmsg;window.onmsg=d=>{
+ if(d.t=='rumble'){if(d.error){const t=makeDiv('toast','Imersão indisponível: '+d.error);document.body.append(t);setTimeout(()=>t.remove(),5000)}else feel(d.kind,d.p);return}
+ if(d.t=='auth'&&d.ok)arm();
+ if(d.t=='win'){const r=RULES.find(r=>r[0].test(d.title));if(r&&(store.cur.startsWith(r[1]+' (')||(store.cur=='Bed Wars'&&r[1]=='Minecraft')))return}
+ msgS?.(d)};
 document.addEventListener('visibilitychange',arm);
 
 // fundo como touch

@@ -12,3 +12,10 @@
 .pv text{fill:var(--ink);stroke:none;font-size:8px;text-anchor:middle}
 .c.alt,.c.swipe,.c.hold{align-content:center}.c.swipe{border-radius:30%}
 #glow{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;box-shadow:inset 0 0 60px 14px var(--hot)}
+#studio .res .full{grid-column:1/-1;width:100%;max-width:560px;justify-self:center}
+#studio .card{margin:0}#studio .card input[type=range]{width:100%;display:block;margin-bottom:8px}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin:8px 0;border-radius:14px;white-space:normal;text-align:left}
+.sw[aria-pressed=true] b{color:var(--hot)}
+#glow{box-shadow:inset 0 0 70px 18px currentColor}
+#testbar{position:fixed;z-index:8;top:max(4px,env(safe-area-inset-top));left:8px;right:8px;display:flex;gap:6px;align-items:center;justify-content:safe center;overflow-x:auto;background:var(--bg);border-radius:18px;padding:4px;touch-action:pan-x}
+body:not([data-page="0"]) #testbar{display:none}
