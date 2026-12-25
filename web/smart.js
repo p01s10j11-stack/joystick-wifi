@@ -21,7 +21,8 @@ $('#pad').addEventListener('pointerdown',ev=>{
  if(editing||store.float===false||ev.target!=$('#pad'))return;
  const r=$('#pad').getBoundingClientRect(),x=(ev.clientX-r.x)/r.width*100,i=layout().findIndex(c=>c.type=='stick'&&!c.dpad&&(c[X()]<50)==(x<50));
  if(i<0)return;const e=$('#pad').children[i],l=e.style.left,t=e.style.top;
- e.style.left=x+'%';e.style.top=(ev.clientY-r.y)/r.height*100+'%';e.onpointerdown(ev);
+ e.style.left=x+'%';e.style.top=(ev.clientY-r.y)/r.height*100+'%';const q=e.getBoundingClientRect();if([...$('#pad').children].some(o=>{if(o==e||o.matches('.track'))return false;const b=o.getBoundingClientRect();return q.left<b.right&&q.right>b.left&&q.top<b.bottom&&q.bottom>b.top})){e.style.left=l;e.style.top=t}
+ e.onpointerdown(ev);
  e.addEventListener('lostpointercapture',()=>{e.style.left=l;e.style.top=t},{once:true});
 });
 // move cada lado para onde os polegares encostarem
