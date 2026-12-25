@@ -2,7 +2,7 @@
 const TALL=matchMedia('(orientation:portrait)'),X=()=>TALL.matches?'px':'x',Y=()=>TALL.matches?'py':'y';
 function place(list){if(!TALL.matches)return;const miss=list.filter(c=>c.px==null);
  if(miss.length<list.length)return miss.forEach(c=>{c.px=50;c.py=50});
- const big=miss.filter(c=>c.type!='btn'),small=miss.filter(c=>c.type=='btn'),rows=Math.ceil(small.length/4);
+ const big=miss.filter(c=>c.type=='stick'||c.type=='track'||c.type=='axis'),small=miss.filter(c=>!big.includes(c)),rows=Math.ceil(small.length/4);
  big.forEach((c,i)=>{c.px=big.length==1?50:i%2?73:27;c.py=82-Math.floor(i/2)*22});
  const base=big.length?60-Math.ceil(big.length/2-1)*22:86;
  small.forEach((c,i)=>{c.px=14+(i%4)*24;c.py=Math.max(8,base-(rows-1-Math.floor(i/4))*12)})}

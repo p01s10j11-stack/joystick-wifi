@@ -89,7 +89,7 @@ def stats():
             "bat": round(b.percent) if b else None}
 
 async def ws_handler(req):
-    ws = web.WebSocketResponse(heartbeat=3, max_msg_size=16384)
+    ws = web.WebSocketResponse(heartbeat=10, max_msg_size=16384)
     await ws.prepare(req)
     held, ok, ip = {}, False, req.remote
     try:

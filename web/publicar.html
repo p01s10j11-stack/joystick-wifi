@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Publicar Joystick WiFi para o GitHub</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{--bg:#f4f6fc;--card:#fff;--ink:#17233b;--line:#dfe5f3;--hot:#2f5bff}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1120;--card:#141d33;--ink:#eef2ff;--line:#2a3757;--hot:#6b8cff;color-scheme:dark}}
+*{box-sizing:border-box}body{font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink);max-width:560px;margin:auto;padding:16px}
+h1{font-size:26px;margin:8px 0}h2{font-size:17px;margin:0 0 8px}a{color:var(--hot)}
+section{background:var(--card);border-radius:22px;padding:16px;margin:12px 0}
+label{display:block;margin-top:10px;font-weight:600}
+input,button{font:inherit;width:100%;border:2px solid var(--line);border-radius:14px;padding:12px;margin-top:6px;background:var(--card);color:inherit}
+button{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:600;transition:scale .1s}button:active{scale:.97}button:disabled{opacity:.5}
+#repos{max-height:320px;overflow:auto}
+.repo{display:block;text-align:left;background:var(--card);border-color:var(--line);color:var(--ink);overflow-wrap:anywhere}.repo small{display:block;font-weight:400;opacity:.7}
+.repo[aria-pressed=true]{border-color:var(--hot);box-shadow:inset 6px 0 0 var(--hot)}
+fieldset{border:0;padding:0;margin:0}fieldset label{display:flex;gap:10px;border:2px solid var(--line);border-radius:14px;padding:12px}fieldset input{width:auto}label:has(:checked){border-color:var(--hot)}
+details{border:2px solid var(--line);border-radius:14px;padding:10px;margin-top:10px;overflow-wrap:anywhere}summary{font-weight:600}#go[hidden]{display:none}
+#log{white-space:pre-wrap;overflow-wrap:anywhere}
+</style></head><body>
+<h1>🎮 Publicar no GitHub</h1>
+<p>O projeto será <b>público</b>: qualquer pessoa poderá ver o código. Seu token é usado só para falar com o GitHub e não é salvo.</p>
+<section><h2>1. Conectar</h2><label for="token">Token do GitHub</label><input id="token" type="password" autocomplete="off">
+<p><a href="https://github.com/settings/tokens/new?scopes=repo,workflow&description=Joystick%20WiFi" target="_blank" rel="noopener">Criar token</a> com as permissões repo e workflow. Escolha validade curta.</p>
+<button id="load">Mostrar meus repositórios</button></section>
+<section><h2>2. Escolher o repositório</h2><input id="find" type="search" placeholder="Buscar" aria-label="Buscar repositório" hidden><div id="repos"></div>
+<label for="name">Nome (digite um novo para criar)</label><input id="name" value="joystick-wifi">
+</section>
+<section><h2>3. Enviar</h2><label for="zip">Zip do app</label><input id="zip" type="file" accept=".zip">
+<fieldset><label><input type="radio" name="mode" value="keep" checked><span>🔄 Trocar só o que mudou<br><small>Mantém os outros arquivos do repositório.</small></span></label>
+<label><input type="radio" name="mode" value="mirror"><span>🧹 Apagar tudo e usar só o zip<br><small>O que não está no zip é removido.</small></span></label></fieldset>
+<button id="send">🔍 Ver o que mudou</button><div id="diff"></div><button id="go" hidden></button>
+<p id="log" role="status"></p></section>
+<script>
+const $=id=>document.getElementById(id),log=t=>$('log').textContent+=t+'\n';
+const SECRET=/(^|\/)(pin\.txt|[^/]*\.pem|__pycache__|backup)(\/|$)/i;
+async function api(path,method='GET',body,ok=[]){
+ const r=await fetch('https://api.github.com'+path,{method,cache:'no-store',headers:{Authorization:'Bearer '+$('token').value.trim(),Accept:'application/vnd.github+json'},body:body&&JSON.stringify(body)});
+ const d=r.status==204?{}:await r.json().catch(()=>({}));
+ if(!r.ok&&!ok.includes(r.status))throw Error(`GitHub ${r.status}: ${d.message||'erro'} (${path})`);
+ return {...d,status:r.status};
+}
+async function readZip(file){
+ const z=await JSZip.loadAsync(file),all=Object.values(z.files).filter(f=>!f.dir);
+ const roots=all.filter(f=>/(^|\/)server\.py$/.test(f.name)).map(f=>f.name.slice(0,-9)).sort((a,b)=>a.length-b.length);
+ if(!roots.length)throw Error('Esse zip não é do Joystick WiFi (falta o server.py).');
+ const base=roots[0];
+ return all.filter(f=>f.name.startsWith(base)).map(f=>({path:f.name.slice(base.length),file:f})).filter(f=>!SECRET.test(f.path));
+}
+let plan=null;
+function show(list){$('repos').textContent='';for(const r of list){const b=document.createElement('button'),i=document.createElement('small');b.className='repo';b.textContent=r.name;
+ i.textContent=`Atualizado em ${new Date(r.pushed_at).toLocaleDateString('pt-BR')}${r.has_pages?', com modo de teste':''}`;b.append(i);b.setAttribute('aria-pressed',r.name==$('name').value);
+ b.onclick=()=>{$('name').value=r.name;reset();show(list);$('log').textContent=`Vai atualizar ${r.full_name}. Escolha o zip.`};$('repos').append(b)}}
+$('load').onclick=async()=>{$('log').textContent='';if(!$('token').value.trim())return log('Cole o token primeiro.');$('load').disabled=true;
+ try{const all=[];for(let n=1;n<=5;n++){const r=await api(`/user/repos?affiliation=owner&visibility=public&sort=pushed&per_page=100&page=${n}`);const got=Object.values(r).filter(x=>x?.name);all.push(...got);if(got.length<100)break}
+  $('find').hidden=!all.length;$('find').oninput=()=>show(all.filter(r=>r.name.toLowerCase().includes($('find').value.toLowerCase())));show(all);log(all.length?`${all.length} repositório(s) público(s).`:'Você ainda não tem repositórios públicos.')}
+ catch(e){log(e.message)}$('load').disabled=false};
+const reset=()=>{plan=null;$('go').hidden=true;$('diff').textContent=''};
+document.querySelectorAll('input:not(#find)').forEach(i=>i.addEventListener('input',reset));
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
+// mesmo código que o Git usa para identificar um arquivo
+async function gitSha(u){const h=new TextEncoder().encode(`blob ${u.length}\0`),all=new Uint8Array(h.length+u.length);all.set(h);all.set(u,h.length);
+ return [...new Uint8Array(await crypto.subtle.digest('SHA-1',all))].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const busy=on=>document.querySelectorAll('input,button').forEach(e=>e.disabled=on);
+function group(title,list){if(!list.length)return;const d=document.createElement('details'),t=document.createElement('summary');t.textContent=`${title} (${list.length})`;d.append(t);
+ for(const p of list){const n=document.createElement('div');n.textContent=p;d.append(n)}$('diff').append(d)}
+async function head(R){for(let i=0;i<8;i++){const r=await api(R+'/git/ref/heads/main','GET',null,[404,409]);if(r.object)return r.object.sha;await new Promise(r=>setTimeout(r,1000))}
+ throw Error('Não achei a branch main. Se o repositório estiver vazio, apague-o ou use outro nome.')}
+$('send').onclick=async()=>{
+ const name=$('name').value.trim(),zip=$('zip').files[0],mirror=document.querySelector('[name=mode]:checked').value=='mirror';$('log').textContent='';reset();
+ if(!$('token').value.trim()||!zip||!/^[\w.-]+$/.test(name))return log('Preencha o token, um nome sem espaços e escolha o zip.');
+ busy(true);
+ try{
+  const user=(await api('/user')).login,full=`${user}/${name}`,R='/repos/'+full,repo=await api(R,'GET',null,[404]),isNew=repo.status==404;
+  if(repo.private)throw Error('Esse repositório é privado. Use outro nome.');
+  const old=new Map();let parent,base;
+  if(!isNew){
+   parent=await head(R).catch(async e=>{if(repo.default_branch=='main')throw e;return (await api(`${R}/git/ref/heads/${repo.default_branch}`)).object.sha});
+   base=(await api(`${R}/git/commits/${parent}`)).tree.sha;
+   const t=await api(`${R}/git/trees/${base}?recursive=1`);if(t.truncated)throw Error('Repositório grande demais para comparar.');
+   for(const e of t.tree)if(e.type!='tree')old.set(e.path,e);
+  }
+  const send=[],added=[],changed=[],paths=new Set();
+  for(const f of await readZip(zip)){
+   const u=f.path=='update.json'?new TextEncoder().encode(JSON.stringify({repo:full})+'\n'):await f.file.async('uint8array');
+   paths.add(f.path);const o=old.get(f.path);
+   if(o&&o.sha==await gitSha(u))continue;
+   (o?changed:added).push(f.path);send.push({path:f.path,u,mode:o?.mode||'100644'});
+  }
+  // o README criado pelo próprio GitHub num repositório novo não conta
+  const removed=mirror?[...old.keys()].filter(p=>!paths.has(p)):[];
+  group('➕ Novos',added);group('✏️ Alterados',changed);group('🗑️ Serão apagados',removed);
+  const n=added.length+changed.length+removed.length;
+  log(isNew?`${full} será criado, público.`:n?`Comparado com ${full}. Nada foi enviado ainda.`:'Tudo igual: não há nada para enviar.');
+  if(n){plan={name,full,user,R,isNew,mirror,send,removed,parent,base,keep:[...old.values()].filter(e=>paths.has(e.path)&&!send.some(s=>s.path==e.path))};
+   $('go').textContent=removed.length?`Enviar e apagar ${removed.length} arquivo(s)`:`Enviar ${n} mudança(s)`;$('go').hidden=false}
+ }catch(e){log(e.message)}
+ busy(false);
+};
+$('go').onclick=async()=>{
+ const p=plan;if(!p)return;if(p.removed.length&&!confirm(`Apagar ${p.removed.length} arquivo(s) de ${p.full}?`))return;
+ busy(true);
+ try{
+  const {R}=p;let {parent,base}=p;
+  if(p.isNew){const r=await api('/user/repos','POST',{name:p.name,auto_init:true,private:false});if(r.default_branch!='main')await api(`${R}/branches/${r.default_branch}/rename`,'POST',{new_name:'main'});
+   parent=await head(R);base=(await api(`${R}/git/commits/${parent}`)).tree.sha}
+  else if((await api(R)).default_branch!='main')await api(`${R}/branches/${(await api(R)).default_branch}/rename`,'POST',{new_name:'main'});
+  let pages=true;
+  try{const r=await api(R+'/pages','POST',{build_type:'workflow'},[409]);if(r.status==409)await api(R+'/pages','PUT',{build_type:'workflow'})}
+  catch(e){pages=false;log('Não consegui ligar o Pages: '+e.message)}
+  const tree=[];
+  for(const [i,f] of p.send.entries()){$('go').textContent=`Enviando ${i+1} de ${p.send.length}`;
+   const blob=await api(R+'/git/blobs','POST',{content:b64(f.u),encoding:'base64'});tree.push({path:f.path,mode:f.mode,type:'blob',sha:blob.sha})}
+  if(p.mirror)tree.push(...p.keep.map(({path,mode,type,sha})=>({path,mode,type,sha})));
+  const t=await api(R+'/git/trees','POST',p.mirror?{tree}:{base_tree:base,tree});
+  const c=await api(R+'/git/commits','POST',{message:'Atualizar Joystick WiFi',tree:t.sha,parents:[parent]});
+  await api(R+'/git/refs/heads/main','PATCH',{sha:c.sha});
+  reset();log('✅ Pronto!\nProjeto: https://github.com/'+p.full);
+  if(pages)log(`Modo de teste (leva alguns minutos): https://${p.user.toLowerCase()}.github.io/${p.name}/`);
+  log(`No seu PC, o update.json deve conter: {"repo":"${p.full}"}`);
+ }catch(e){reset();log(e.message+'\nToque em "Ver o que mudou" para tentar de novo.')}
+ busy(false);
+};
+</script></body></html>

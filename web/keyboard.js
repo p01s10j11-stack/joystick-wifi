@@ -9,6 +9,7 @@ const LABEL={'shift+tab':'⇤ Tab',home:'Início',end:'Fim',page_up:'Pág ↑',p
 const SAY={left:'Seta esquerda',up:'Seta cima',down:'Seta baixo',right:'Seta direita',shift:'Shift',backspace:'Apagar',enter:'Enter',phone:'Usar teclado do celular para ditar ou colar'};
 const MODS=['shift','ctrl','alt','cmd'],armed={};let layer='abc',timer,rep;
 const stop=()=>{clearTimeout(timer);clearInterval(rep)};
+addEventListener('blur',stop);document.addEventListener('visibilitychange',stop);
 addEventListener('pointerup',stop);addEventListener('pointercancel',stop);
 function hit(k){
  navigator.vibrate?.(8);
@@ -22,14 +23,15 @@ function hit(k){
 }
 function paint(){bar.querySelectorAll('[data-layer]').forEach(b=>b.setAttribute('aria-selected',b.dataset.layer==layer));board.querySelectorAll('button').forEach(b=>{const k=b.dataset.key,s=armed[k]||0;
  if(MODS.includes(k)){b.classList.toggle('on',s>0);b.classList.toggle('held',s==2);b.setAttribute('aria-pressed',s>0)}
- if(k.length==1&&b.dataset.key)b.textContent=armed.shift?k.toUpperCase():k})}
+ if(k.length==1){const t=armed.shift?k.toUpperCase():k;if(b.textContent!=t)b.textContent=t}})}
 function draw(){
  board.textContent='';
  LAYERS[layer].forEach(line=>{const row=document.createElement('div');row.className='keys';
   line.split(' ').forEach(k=>{const b=document.createElement('button');b.dataset.key=k;b.textContent=LABEL[k]||k;if(SAY[k])b.ariaLabel=SAY[k];
    if(k=='space')b.className='wide';else if(k=='enter')b.className='mid go';else if(k.length>1)b.className='mid';
    b.onpointerdown=e=>{e.preventDefault();stop();hit(k);
-    if(['backspace','left','right','up','down'].includes(k))timer=setTimeout(()=>rep=setInterval(()=>hit(k),60),400)};
+    if(['backspace','left','right','up','down'].includes(k))timer=setTimeout(()=>{let n=0;rep=setInterval(()=>++n>80||!b.isConnected?stop():hit(k),70)},400)};
+   b.onpointerleave=b.onlostpointercapture=stop;
    b.onclick=e=>{if(!e.detail)hit(k)}; // leitor de tela
    row.append(b)});
   board.append(row)});

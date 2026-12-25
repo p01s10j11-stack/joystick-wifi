@@ -25,6 +25,7 @@ const c2=updCard('Buscar atualização','Procura uma versão nova no GitHub do p
 s2.setAttribute('role','status');go2.hidden=true;
 c2.append(big('Buscar agora',async()=>{go2.hidden=true;const d=await call('/update/check',undefined,s2);if(!d)return;
  s2.textContent=d.newer?`Versão ${d.latest} disponível. A sua é ${d.current}.`:`Você já está na versão ${d.current}.`;go2.hidden=!d.newer}),s2,go2);
+const pub=el('a','Publicar no GitHub');pub.href='/web/publicar.html';pub.className='pub';if(location.hostname.endsWith('github.io'))pub.href='web/publicar.html';upd.append(pub);
 upd.append(big('Voltar',()=>showView(start)));
 $('#devs').onclick=$('#status').onclick=()=>{open('home');showView(pickView);scan()};
 showView(start);

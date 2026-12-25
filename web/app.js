@@ -1,22 +1,20 @@
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
 let store;const B=(l,k,x,y,s=64)=>({type:'btn',l,k,x,y,s}),S=(m,x,y,s=150)=>({type:'stick',m,x,y,s});
 try{store=JSON.parse(localStorage.joy)}catch{}
-store=store||{cur:'Minecraft',inv:1,p:{
-Minecraft:[S('wasd',17,66),S('mouse',70,70),B('Pular','space',89,60,76),B('Agachar','shift',33,85),B('Quebrar','mouse_left',89,32),B('Usar','mouse_right',76,32),B('Inv.','e',60,28,54),B('◀','wheel_up',42,88,48),B('▶','wheel_down',52,88,48),B('Esc','esc',8,22,48)],
-Navegar:[S('mouse',20,60,180),B('Clique','mouse_left',82,62,96),B('Direito','mouse_right',68,75),B('▲','wheel_up',92,28),B('▼','wheel_down',80,28),B('Recarregar','f5',42,75,76),B('Enter','enter',55,75)],
-Corrida:[B('Freio','s',14,70,110),B('Acelerar','w',86,70,120),B('Mão','space',68,80),B('◀','a',34,75),B('▶','d',48,75)]}};
+store=store||{cur:'Minecraft',inv:1,fresh:1,p:{Minecraft:[]}};
 const save=()=>{try{localStorage.joy=JSON.stringify(store)}catch{}};
 let ws,editing=false,sel=null,gyro=0,retry;
 // movimentos do mouse são somados e enviados uma vez por quadro
 let mx=0,my=0,frame=0;
-const raw=o=>window.demo?window.fakePC(o):ws&&ws.readyState==1&&ws.send(JSON.stringify(o));
+const raw=o=>window.demo?window.fakePC(o):ws&&ws.readyState==1&&(o.t!='m'||ws.bufferedAmount<2000)&&ws.send(JSON.stringify(o));
 function flush(){cancelAnimationFrame(frame);frame=0;const x=Math.trunc(mx),y=Math.trunc(my);mx-=x;my-=y;if(x||y)raw({t:'m',x,y})}
 const send=o=>{if(o.t=='m'){const f=store.sens||1;mx+=o.x*f;my+=o.y*f;if(!frame)frame=requestAnimationFrame(flush)}else{flush();raw(o)}};
 const key=(k,d)=>{const p=k.length>1?k.split('+'):[k];(d?p:[...p].reverse()).forEach(x=>send({t:'k',k:x,d}))};
 const tap=k=>{key(k,true);setTimeout(()=>key(k,false),30)};
 const close=()=>$$('.sheet').forEach(e=>e.classList.remove('open'));
 const open=id=>{close();$('#'+id).classList.add('open');if(id=='menu')menu()};
-function full(){const e=document.documentElement;if(!document.fullscreenElement&&e.requestFullscreen)e.requestFullscreen().then(()=>screen.orientation.lock('landscape')).catch(()=>{})}
+let asked=0;
+function full(){const e=document.documentElement;if(asked||document.body.dataset.page=='2')return;asked=1;if(!document.fullscreenElement&&e.requestFullscreen)e.requestFullscreen().then(()=>screen.orientation.lock('landscape')).catch(()=>{})}
 addEventListener('pointerup',full);
 
 function connect(){window.demo=false;
@@ -30,14 +28,14 @@ function connect(){window.demo=false;
  const send0=ws.send.bind(ws);ws.send=m=>{const d=JSON.parse(m);if(d.t=='auth')localStorage.pin=d.pin;send0(m)};
  ws.onclose=()=>{$('#status').textContent='reconectando…';retry=setTimeout(connect,1500)}
 }
-setInterval(()=>send({t:'ping',at:performance.now()}),2000);
+setInterval(()=>!document.hidden&&send({t:'ping',at:performance.now()}),2000);
 async function scan(){
  try{const d=await(await fetch('/devices')).json(),L=$('#list');L.textContent='';
   [{name:d.name},...d.others].forEach(p=>{const b=document.createElement('button');b.className='dev';b.textContent=p.name+(p.ip?' ('+p.ip+')':'');
    b.onclick=()=>p.ip?location.href=`https://${p.ip}:8765/`:connect();L.append(b)})}
  catch{$('#list').textContent='Não achei o computador. Confira o WiFi e o server.py.'}
 }
-scan();setInterval(()=>$('#home.open')&&scan(),3000);
+scan();setInterval(()=>!document.hidden&&$('#home.open')&&scan(),3000);
 
 function bind(e,c){
  let id=null,held=[],v=[0,0],loop;
