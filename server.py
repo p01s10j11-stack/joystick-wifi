@@ -5,6 +5,7 @@ import psutil
 import server_media as sm
 import update as up
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 from aiohttp import web
 from pynput.keyboard import Controller as KB, Key
 from pynput.mouse import Controller as MS, Button
@@ -88,6 +89,15 @@ def stats():
     return {"t": "stats", "cpu": psutil.cpu_percent(), "ram": psutil.virtual_memory().percent,
             "bat": round(b.percent) if b else None}
 
+def com():
+    try:
+        import comtypes; comtypes.CoInitialize()
+    except (ImportError, OSError): pass
+audio_thread = ThreadPoolExecutor(1, initializer=com)
+async def sound(ws, d):
+    r = await asyncio.get_running_loop().run_in_executor(audio_thread, sm.audio, d)
+    if d["t"] != "vol" and not ws.closed: await ws.send_json(r)
+
 async def ws_handler(req):
     ws = web.WebSocketResponse(heartbeat=10, max_msg_size=16384)
     await ws.prepare(req)
@@ -116,7 +126,7 @@ async def ws_handler(req):
                 try: system(d["a"])
                 except OSError as e: print("Falha:", e)
             elif t == "stats": await ws.send_json(stats())
-            elif t in ("audio", "vol", "out"): await ws.send_json(sm.audio(d))
+            elif t in ("audio", "vol", "out"): asyncio.create_task(sound(ws, d))
             elif t == "win": await ws.send_json(sm.window())
             elif t == "ping": await ws.send_json({"t": "pong", "at": d["at"]})
     finally:  # solta tudo se a conexão cair

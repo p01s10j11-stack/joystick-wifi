@@ -15,7 +15,7 @@ function fit(save){
 const render2=render;render=()=>{render2();if(!editing)fit()};
 addEventListener('pointerup',()=>setTimeout(()=>{if(editing&&sel){fit(true);save()}}));
 addEventListener('resize',()=>{if(!editing)render()});
-new ResizeObserver(()=>{if(!editing&&!$('#pad .on'))render()}).observe($('#pad'));
+new ResizeObserver(()=>{if(!editing&&$('#pad').clientWidth&&!$('#pad .on'))render()}).observe($('#pad'));
 // o analógico vai até onde o polegar tocar, do lado dele
 $('#pad').addEventListener('pointerdown',ev=>{
  if(editing||store.float===false||ev.target!=$('#pad'))return;
