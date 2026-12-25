@@ -14,3 +14,5 @@
 .ebar,.eopts{display:flex;gap:6px;justify-content:safe center;overflow-x:auto}
 .ebar button{min-width:48px}
 .eopts{align-items:center;padding-bottom:4px}
+.ring.touch{pointer-events:auto;touch-action:none}.ring.touch .slot{pointer-events:auto;width:72px;height:72px}
+.c.swipe::before{content:'‹';position:absolute;left:6px;opacity:.5}.c.swipe::after{content:'›';position:absolute;right:6px;opacity:.5}

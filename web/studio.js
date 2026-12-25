@@ -4,7 +4,7 @@ Object.assign(ICON,{brake:'M12 5a7 7 0 100 14 7 7 0 000-14zM12 9v4M12 16h.1M4 6a
 NAMED.unshift([/freio de m|^mão/i,'handbrake'],[/freio/i,'brake'],[/aceler/i,'gas'],[/buzina/i,'horn'],[/nitro|correr/i,'nitro'],[/farol|faróis/i,'light']);
 const short=k=>({space:'Espaço',mouse_left:'M1',mouse_right:'M2',escape:'Esc',esc:'Esc'})[k]||k.toUpperCase();
 const ALT=(l,k,k2,x,y,s=80)=>({type:'alt',l,k,k2,x,y,s}),SWIPE=(l,keys,x,y,s=90)=>({type:'swipe',l,keys:keys.split(' '),x,y,s}),HOLD=(l,keys,x,y,s=80)=>({type:'hold',l,keys:keys.split(' '),x,y,s});
-const face=(c,e,i=0)=>{const main=c.type=='alt'?short(i?c.k2:c.k):c.type=='swipe'?'‹ '+short(c.keys[i])+' ›':(c.names?.[0]||short(c.keys[0]))+' ⋯';
+const face=(c,e,i=0)=>{const main=c.type=='alt'?short(i?c.k2:c.k):c.type=='swipe'?short(c.keys[i]):(c.names?.[0]||short(c.keys[0]))+' ⋯';
  e.textContent='';e.append(el('b',main),el('small',c.type=='alt'?c.l+' ⇄ '+short(i?c.k:c.k2):c.l))};
 
 const bindS=bind;bind=(e,c)=>{
