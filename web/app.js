@@ -7,8 +7,11 @@ let ws,editing=false,sel=null,gyro=0,retry;
 // movimentos do mouse são somados e enviados uma vez por quadro
 let mx=0,my=0,frame=0;
 const raw=o=>window.demo?window.fakePC(o):ws&&ws.readyState==1&&(o.t!='m'||ws.bufferedAmount<2000)&&ws.send(JSON.stringify(o));
-function flush(){cancelAnimationFrame(frame);frame=0;const x=Math.trunc(mx),y=Math.trunc(my);mx-=x;my-=y;if(x||y)raw({t:'m',x,y})}
-const send=o=>{if(o.t=='m'){const f=store.sens||1;mx+=o.x*f;my+=o.y*f;if(!frame)frame=requestAnimationFrame(flush)}else{flush();raw(o)}};
+function flush(all){cancelAnimationFrame(frame);frame=0;
+ if(!all&&ws&&ws.bufferedAmount>2000){frame=requestAnimationFrame(()=>flush());return}
+ const a=all?1:1-(store.smooth||0)*.085,step=v=>Math.abs(v)<1?0:Math.sign(v)*Math.max(1,Math.floor(Math.abs(v*a))),x=step(mx),y=step(my);mx-=x;my-=y;if(x||y)raw({t:'m',x,y});
+ if(!all&&(Math.abs(mx)>=1||Math.abs(my)>=1))frame=requestAnimationFrame(()=>flush())}
+const send=o=>{if(o.t=='m'){const f=store.sens||1;mx+=o.x*f;my+=o.y*f;if(!frame)flush()}else{flush(true);raw(o)}};
 const pressed={};
 const key=(k,d)=>{const p=k.length>1?k.split('+'):[k];(d?p:[...p].reverse()).forEach(x=>{const n=pressed[x]||0;if(!d&&!n)return;pressed[x]=n+(d?1:-1);if(d?!n:n==1)send({t:'k',k:x,d})})};
 const releaseAll=()=>{$$('.c').forEach(e=>{e.release?.();e.classList.remove('on','holding')})};

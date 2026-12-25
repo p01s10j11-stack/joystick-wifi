@@ -5,6 +5,7 @@ import psutil
 import server_media as sm
 import update as up
 import immersion
+import screen
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from aiohttp import web
@@ -100,7 +101,7 @@ async def sound(ws, d):
     if d["t"] != "vol" and not ws.closed: await ws.send_json(r)
 
 async def ws_handler(req):
-    ws = web.WebSocketResponse(heartbeat=10, max_msg_size=16384)
+    ws = web.WebSocketResponse(heartbeat=10, max_msg_size=16384, compress=False)
     await ws.prepare(req)
     held, ok, ip = {}, False, req.remote
     rumble = None
@@ -168,6 +169,23 @@ async def media_handler(req):  # microfone e câmera
         await ws.close()
     return ws
 
+async def screen_handler(req):
+    ws = web.WebSocketResponse(heartbeat=10, max_msg_size=1024, compress=False)
+    await ws.prepare(req)
+    ip = req.remote
+    first = await ws.receive(timeout=10)
+    if fails.get(ip, 0) >= 10 or first.data != PIN:
+        fails[ip] = fails.get(ip, 0) + 1
+        await asyncio.sleep(1)
+        await ws.close()
+        return ws
+    async for _ in ws:
+        try:
+            await ws.send_bytes(await asyncio.get_running_loop().run_in_executor(None, screen.grab))
+        except Exception as e:
+            if not ws.closed: await ws.send_str(f"Tela indisponível: {e}")
+    return ws
+
 async def update_handler(req):
     ip = req.remote
     if fails.get(ip, 0) >= 10 or req.headers.get("X-PIN") != PIN:
@@ -214,7 +232,7 @@ async def announce(app):
 
 async def index(r): return web.FileResponse(BASE / "web" / "index.html")
 app = web.Application(client_max_size=up.LIMIT)
-app.add_routes([web.get("/", index), web.get("/ws", ws_handler), web.get("/devices", devices), web.get("/media", media_handler), web.post("/update", update_handler),
+app.add_routes([web.get("/", index), web.get("/ws", ws_handler), web.get("/devices", devices), web.get("/media", media_handler), web.get("/screen", screen_handler), web.post("/update", update_handler),
                 web.get("/update/check", update_handler), web.post("/update/github", update_handler),
                 web.static("/web", BASE / "web")])
 async def no_cache(req, resp):  # o celular sempre carrega a versão nova
