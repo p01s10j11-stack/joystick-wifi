@@ -1,8 +1,8 @@
 // Visuais por jogo, touchpad e teclado melhores, frases rápidas e som de clique
 const SKINS={padrao:'Padrão',blocos:'Blocos',limpo:'Brinquedo',tatico:'Tático',neon:'Neon',solar:'Pôr do sol',cidade:'Cidade',arcade:'Arcade'};
 const AUTO={'Minecraft':'blocos','Roblox':'limpo','Tiro (FPS)':'tatico','Corrida':'neon','Caminhão':'solar','GTA V':'cidade','GTA San Andreas':'solar','Retrô':'arcade'};
-store.skin=store.skin||{};const skinOf=n=>store.skin[n]||AUTO[n]||'padrao';
-function dress(){const on=document.body.dataset.page=='0';$('#play').dataset.skin=skinOf(store.cur);$('.top').dataset.skin=on?skinOf(store.cur):''}
+store.skin=store.skin||{};const skinOf=()=>store.theme||'padrao';
+function dress(){document.documentElement.dataset.skin=skinOf();const on=document.body.dataset.page=='0';$('#play').dataset.skin=skinOf(store.cur);$('.top').dataset.skin=on?skinOf(store.cur):''}
 const render4=render;render=()=>{render4();dress()};
 const go4=go;go=n=>{go4(n);dress()};
 const galCard4=galCard;galCard=(g,n,...a)=>{galCard4(g,n,...a);g.lastChild.dataset.skin=skinOf(n)};

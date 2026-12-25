@@ -28,7 +28,7 @@ const bindS=bind;bind=(e,c)=>{
 const renderS=render;render=()=>{renderS();layout().forEach((c,n)=>{const e=$('#pad').children[n];
  if(['alt','swipe','hold'].includes(c.type)){const g=e.querySelector('.grip');face(c,e);if(g)e.append(g)}
  else if(c.ic&&c.type=='btn'){const g=e.querySelector('.grip');e.innerHTML=svg(c.ic)+'<small></small>';e.lastChild.textContent=c.l;if(g)e.append(g)}})};
-const inspS=inspector;inspector=()=>{inspS();if(!editing||!sel)return;const c=sel,names={'':'Ícone automático'};Object.keys(ICON).forEach(n=>names[n]=n);
+const inspS=inspector;inspector=()=>{inspS();if(!editing||!sel)return;const c=sel,names={'':'Ícone automático'};const PT={jump:'Pular',down:'Agachar',aim:'Mirar',fire:'Atirar',reload:'Recarga',hand:'Mão',car:'Veículo',map:'Mapa',more:'Mais',brake:'Freio',handbrake:'Freio de mão',gas:'Acelerar',horn:'Buzina',nitro:'Nitro',light:'Farol',game:'Jogo',theme:'Tema',shake:'Vibração',home:'Início',play:'Play',sync:'Atualizar'};Object.keys(ICON).forEach(n=>names[n]=PT[n]||n);
  if(c.type=='btn')panel.prepend(pick(names,c.ic||'',v=>c.ic=v));
  if(c.type=='alt')panel.prepend(pick(KEYS,c.k,v=>c.k=v),pick(KEYS,c.k2,v=>c.k2=v));
  if(c.keys){const t=document.createElement('input');t.value=c.keys.join(' ');t.ariaLabel='Teclas separadas por espaço';t.onchange=()=>{const k=t.value.toLowerCase().split(/\s+/).filter(Boolean).slice(0,9);if(k.length){snap();c.keys=k;delete c.names;save();render()}};panel.prepend(t)}
@@ -95,7 +95,7 @@ function settings(g){const c=fxBox(g,'Tela do controle');toggle(c,'Controles um 
 function list_(){const g=studio.querySelector('.res');g.textContent='';const hit=(...t)=>t.join(' ').toLowerCase().includes(query);
  if(sect=='jogos')games(g,hit);
  if(sect=='tipos')TYPES.forEach(([n,info,c])=>{if(hit(n,info))g.append(tile(n,info,preview([c],skinOf(store.cur)),()=>{snap();layout().push({...JSON.parse(JSON.stringify(c)),s:c.type=='stick'||c.type=='axis'?190:80});save();done();if(!editing)$('#edit').click()}))});
- if(sect=='temas')Object.entries(SKINS).forEach(([id,n])=>{if(hit(n))g.append(tile(n,skinOf(store.cur)==id?'Em uso':'Só muda as cores',preview(layout(),id),()=>{store.skin[store.cur]=id;save();dress();list_()}))});
+ if(sect=='temas')Object.entries(SKINS).forEach(([id,n])=>{if(hit(n))g.append(tile(n,skinOf(store.cur)==id?'Em uso':'Vale para o app todo',preview(layout(),id),()=>{store.theme=id;save();dress();list_()}))});
  if(sect=='imersao')immersion(g);
  if(sect=='ajustes')settings(g);
  if(!g.children.length)g.append(el('p','Nada encontrado. Tente outro nome.'))}

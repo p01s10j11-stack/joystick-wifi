@@ -26,7 +26,7 @@ function connect(){window.demo=false;
  ws.onopen=()=>send({t:'auth',pin:location.hash.slice(1)||localStorage.pin||prompt('PIN mostrado no PC')});
  ws.onmessage=e=>{const d=JSON.parse(e.data);
   if(d.t=='stats')window.onstats?.(d);else window.onmsg?.(d);
-  if(d.t=='auth'){if(d.ok){close();$('#status').textContent=d.name}else{delete localStorage.pin;history.replaceState(0,'','/');ws.onclose=null;ws.close();alert('PIN incorreto. Toque no computador para tentar de novo.')}}
+  if(d.t=='auth'){if(d.ok){if(!window.stayHome)close();$('#status').textContent=d.name}else{delete localStorage.pin;history.replaceState(0,'','/');ws.onclose=null;ws.close();alert('PIN incorreto. Toque no computador para tentar de novo.')}}
   if(d.t=='pong')$('#status').textContent=$('#status').textContent.split(' | ')[0]+' | '+Math.round(performance.now()-d.at)+' ms'};
  const send0=ws.send.bind(ws);ws.send=m=>{const d=JSON.parse(m);if(d.t=='auth')localStorage.pin=d.pin;send0(m)};
  ws.onclose=()=>{releaseAll();for(const k in pressed)delete pressed[k];$('#status').textContent='reconectando…';retry=setTimeout(connect,1500)}

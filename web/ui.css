@@ -1,0 +1,16 @@
+/* um só tema: botões e controles usam sempre a cor escolhida */
+[data-skin=padrao]{--bg:#fff;--ink:#17233b;--line:#17233b;--hot:#2f5bff;--mist:#e3e8f2;--on:#fff}
+[data-skin=escuro]{--bg:#121418;--ink:#fff;--line:#fff;--hot:#4d7cff;--mist:#2e3442;--on:#fff;--r:50%}
+:is(.on,[aria-current=page],.slot.on,.keys button.on,.keys button:active,.tabs [aria-pressed=true],.tiles>.on,.c.on:not(.zone,.axis)){background:var(--hot)!important;color:var(--on,#fff)!important}
+#splash{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:var(--bg);color:var(--hot);animation:bye .3s 1.2s forwards!important}
+#splash svg{width:140px;height:140px;stroke-width:1.2}
+@keyframes bye{to{opacity:0;visibility:hidden}}
+#home .view{max-width:560px}
+.homegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.homecard{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;height:96px;padding:6px;border-radius:20px;font-size:13px}
+.homecard svg{width:32px;height:32px;color:var(--hot)}
+.homecard:first-child{background:var(--hot);border-color:var(--hot);color:var(--on,#fff)}.homecard:first-child svg{color:inherit}
+#insp{flex-direction:column;align-items:stretch;overflow:visible}
+.ebar,.eopts{display:flex;gap:6px;justify-content:safe center;overflow-x:auto}
+.ebar button{min-width:48px}
+.eopts{align-items:center;padding-bottom:4px}
