@@ -186,3 +186,16 @@ body[data-page="0"] #title::after{content:' ▾'}
 [data-theme=dark] .card{background:#242424}
 [data-theme=dark] .c:not(.on,.zone,.dpad,.axis){background:#2e2e2e}
 [data-theme=dark] [data-skin]:not([data-skin=padrao],[data-skin=""]){--bg:#1a1a1a;--ink:#fff;--mist:#444}
+/* sem contornos: formas cheias */
+.c,.c.stick:not(.dpad),.c.axis,.c.zone,.c.radial,#play[data-skin] .c,#mini,#area{border:0!important;outline:0}
+.c.sel{outline:3px dashed var(--hot)!important}
+.c.stick:not(.dpad)::before{display:none}
+.c.stick:not(.dpad),.c.axis{background:color-mix(in srgb,var(--ink) 10%,var(--bg))!important;box-shadow:none}
+.c.btn,.c.dual{font-size:clamp(14px,4.4vmin,22px)}
+.c.dual{border-radius:32%!important}
+.c.radial{border-radius:99px!important;background:color-mix(in srgb,var(--hot) 22%,var(--bg))}
+.c.zone,.c.zone.on{background:color-mix(in srgb,var(--ink) 4%,transparent)!important;box-shadow:none}
+.c.zone.holding{background:color-mix(in srgb,var(--hot) 18%,transparent)!important}
+#mini,#area{background:color-mix(in srgb,var(--ink) 6%,var(--bg))}
+#menu details{margin-top:10px}#menu summary{min-height:48px;display:flex;align-items:center;font-weight:600}
+#menu>.bigbtn{margin-top:8px}
